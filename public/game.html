@@ -1,0 +1,238 @@
+<!-- biome-ignore-all lint/a11y/noNoninteractiveTabindex: The scrollable tab panels need a keyboard stop when empty. -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    >
+    <meta name="theme-color" content="#181613">
+    <title>Relay Fuse</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffb657'/%3E%3Cpath fill='%23221a13' d='M17 3 7 18h8l-1 11 11-16h-8z'/%3E%3C/svg%3E"
+    >
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="game.js"></script>
+  </head>
+  <body>
+    <main class="console" aria-label="Relay Fuse">
+      <header class="console-head">
+        <div class="brand">
+          <span class="brand-symbol" aria-hidden="true"></span>
+          Relay Fuse
+        </div>
+        <div class="console-controls">
+          <time class="date" id="date"></time>
+          <button
+            class="sound-toggle"
+            id="sound"
+            type="button"
+            aria-label="Mute sound"
+            aria-pressed="false"
+            title="Mute sound"
+          >
+            ♪
+          </button>
+        </div>
+      </header>
+
+      <fieldset class="fuse" aria-label="Time until the next daily circuit">
+        <div class="fuse-label">
+          <span id="fuse-label">UTC RESET</span><time id="clock">--:--:--</time>
+        </div>
+        <div class="fuse-track" aria-hidden="true">
+          <div id="fuse-fill" class="fuse-fill"></div>
+        </div>
+      </fieldset>
+
+      <button class="secondary" id="next-circuit" type="button" hidden>
+        Open today's circuit <span aria-hidden="true">→</span>
+      </button>
+      <p id="loading" role="status">Reading today's circuit…</p>
+
+      <section
+        class="screen start"
+        id="start"
+        hidden
+        aria-labelledby="start-title"
+      >
+        <div class="intro">
+          <h1 id="start-title" tabindex="-1">RELAY<br><span>FUSE</span></h1>
+          <canvas
+            class="subtitle"
+            id="subtitle"
+            role="img"
+            lang="zh"
+            aria-label="拆弹接力"
+            >拆弹接力</canvas
+          >
+          <p>Turn one dial. Pass it on.</p>
+        </div>
+        <div class="schematic" aria-hidden="true">
+          <div class="schematic-head">
+            <span>LIVE CIRCUIT</span
+            ><span class="schematic-status"
+              ><i></i><span id="schematic-status">ARMED</span></span
+            >
+          </div>
+          <div class="traces">
+            <b></b><b></b><b></b><b></b><b></b><b></b><b></b>
+          </div>
+          <div class="schematic-nodes" id="schematic-nodes"></div>
+          <span class="screw bottom-left"></span
+          ><span class="screw bottom-right"></span>
+        </div>
+        <div class="start-stats">
+          <div><strong id="start-crew">0</strong><span>Turns so far</span></div>
+          <div><strong id="start-streak">0</strong><span>Day streak</span></div>
+        </div>
+        <p class="cold-start" id="cold-start" hidden></p>
+        <button class="primary" id="enter" type="button">
+          Open the panel <span aria-hidden="true">→</span>
+        </button>
+      </section>
+
+      <section
+        class="screen play"
+        id="play"
+        hidden
+        aria-labelledby="play-title"
+      >
+        <div class="meter" id="meter">
+          <output
+            class="meter-number"
+            id="distance"
+            aria-labelledby="play-title"
+          ></output>
+          <div class="meter-right">
+            <h2 id="play-title" tabindex="-1">Moves to defuse</h2>
+            <div class="meter-bars" id="meter-bars" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="board" id="board">
+          <div class="board-head">
+            <h3 id="board-label">SELECT A DIAL</h3>
+            <span><i class="target-lamp"></i> SET ALL TO 0</span>
+          </div>
+          <fieldset
+            class="dial-grid"
+            id="dials"
+            aria-label="Circuit dials"
+          ></fieldset>
+          <p class="board-note" id="dial-note" aria-live="polite">
+            Linked dials advance 0 → 1 → 2 → 0.
+          </p>
+        </div>
+        <div class="community-slot" id="play-community"></div>
+        <button class="primary" id="commit" type="button" disabled>
+          Choose a dial <span aria-hidden="true">→</span>
+        </button>
+      </section>
+
+      <section
+        class="screen result"
+        id="result"
+        hidden
+        aria-labelledby="result-title"
+      >
+        <article class="result-card" id="result-card">
+          <p class="result-kicker" id="result-kicker"></p>
+          <h1 id="result-title" tabindex="-1">Your turn</h1>
+          <div class="result-detail">
+            <strong id="effect"></strong>
+            <p id="move-detail"></p>
+          </div>
+          <div class="result-stats">
+            <div>
+              <span>Bomb status</span
+              ><strong id="result-status" aria-live="polite"></strong>
+            </div>
+            <div><span>Streak</span><strong id="result-streak"></strong></div>
+            <div>
+              <span>Relay turns</span><strong id="result-turns"></strong>
+            </div>
+          </div>
+          <p class="key-credit" id="key-credit"></p>
+          <div class="celebration" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+        </article>
+        <div class="community-slot" id="result-community"></div>
+        <form class="hint-form" id="hint-form" hidden>
+          <input
+            id="hint"
+            name="hint"
+            type="text"
+            placeholder="Leave a hint for the next player"
+            aria-label="Leave a hint for the next player"
+            enterkeyhint="send"
+            autocomplete="off"
+          >
+          <button id="save-hint" type="submit">Post</button>
+        </form>
+        <div class="result-actions">
+          <button class="primary" id="share" type="button">
+            Post to comments <span aria-hidden="true">↗</span>
+          </button>
+          <textarea
+            id="share-copy"
+            readonly
+            aria-label="Result text to copy"
+            hidden
+          ></textarea>
+          <button class="secondary" id="join" type="button" hidden>
+            <span id="join-label">Join community</span
+            ><span aria-hidden="true">+</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="community" id="community" aria-label="Community" hidden>
+        <div class="community-tabs" role="tablist" aria-label="Community views">
+          <button
+            type="button"
+            id="hints-tab"
+            role="tab"
+            aria-selected="true"
+            aria-controls="hints-panel"
+          >
+            Hints <span id="hint-count"></span>
+          </button>
+          <button
+            type="button"
+            id="history-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="history-panel"
+            tabindex="-1"
+          >
+            Move log <span id="move-count"></span>
+          </button>
+        </div>
+        <div
+          class="community-panel"
+          id="hints-panel"
+          role="tabpanel"
+          aria-labelledby="hints-tab"
+          tabindex="0"
+        >
+          <ol id="hints"></ol>
+        </div>
+        <div
+          class="community-panel"
+          id="history-panel"
+          role="tabpanel"
+          aria-labelledby="history-tab"
+          tabindex="0"
+          hidden
+        >
+          <ol id="history" reversed></ol>
+        </div>
+      </section>
+
+      <p class="toast" id="toast" role="status" hidden></p>
+    </main>
+  </body>
+</html>
