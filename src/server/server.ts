@@ -96,8 +96,8 @@ async function route(req: IncomingMessage, rsp: ServerResponse): Promise<void> {
     }
     case `POST ${Endpoint.Turn}`: {
       const player = await currentPlayer()
-      const {dial} = await readBody(req)
-      return writeJson(rsp, await submitTurn(date, player, dial))
+      const {dial, version} = await readBody(req)
+      return writeJson(rsp, await submitTurn(date, player, dial, version))
     }
     case `POST ${Endpoint.Hint}`: {
       const player = await currentPlayer()

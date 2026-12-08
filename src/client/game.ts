@@ -600,7 +600,15 @@ commit.addEventListener('click', () => {
     renderSelection()
     playSound('commit')
     try {
-      const receipt = await submitTurn(dial)
+      let receipt: Awaited<ReturnType<typeof submitTurn>>
+      try {
+        receipt = await submitTurn(dial, today.version)
+      } catch (error) {
+        // A stale preview keeps the turn; drop the old preview so the next
+        // refresh shows the new board before the player chooses again.
+        selected = null
+        throw error
+      }
       const {move} = receipt
       today.receipt = receipt
       if (move.id > today.turns) {

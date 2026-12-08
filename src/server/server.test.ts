@@ -528,6 +528,27 @@ test('tied best steps and the unique key move survive concurrent finishes and ro
   )
 })
 
+test('a commit from a stale preview is rejected without spending the turn', async () => {
+  await install()
+  const seen = await readCircuit('carol')
+  const dial = shortestDial(seen.state)
+  assert.equal((await commit('alice', dial)).status, 200)
+  const stale = await write(Endpoint.Turn, 'carol', {
+    dial,
+    version: seen.version,
+  })
+  assert.equal(stale.status, 409)
+  const fresh = await readCircuit('carol')
+  assert.equal(fresh.receipt, null)
+  assert.equal(fresh.turns, 1)
+  const retried = await write(Endpoint.Turn, 'carol', {
+    dial: shortestDial(fresh.state),
+    version: fresh.version,
+  })
+  assert.equal(retried.status, 200)
+  assert.equal((await readCircuit()).turns, 2)
+})
+
 test('midnight freezes an unsolved circuit at its closest distance and resets turn eligibility', async () => {
   await install()
   const dial = shortestDial(circuit.initialState)

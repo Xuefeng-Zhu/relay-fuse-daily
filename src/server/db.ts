@@ -30,6 +30,9 @@ type StoredHint = {name: string; text: string}
 type Transaction = Awaited<ReturnType<typeof redis.watch>>
 type WritePlan<T> = {result: T; write?: (txn: Transaction) => Promise<unknown>}
 
+export const STALE_PREVIEW =
+  'Someone moved first and the board changed. Preview again: your turn is still yours.'
+
 export class PlayError extends Error {
   readonly status: number
 
@@ -167,6 +170,7 @@ export async function submitTurn(
   date: string,
   player: Player,
   dial: unknown,
+  version?: unknown,
 ): Promise<Receipt> {
   if (!isDial(dial)) throw new PlayError('Choose a dial from A to F.', 400)
   // Wiring is immutable once published. The board and its version change in
@@ -193,6 +197,10 @@ export async function submitTurn(
       throw new PlayError('The circuit is already defused.', 409)
     if (board.status !== 'armed')
       throw new PlayError('This fuse has burned out.', 409)
+    // The player previewed an older board. Reject before writing anything so
+    // their one turn is not spent on an outcome they never saw.
+    if (typeof version === 'number' && version !== board.version)
+      throw new PlayError(STALE_PREVIEW, 409)
 
     const state = turn(board.state, links)
     const after = distanceAt(distances, state)
